@@ -4,7 +4,7 @@
 
 Browse, search, and export AI coding-agent conversation transcripts from the command line.
 
-`claugrep` reads transcripts from multiple backends — [Claude Code](https://claude.ai/code)'s per-session `.jsonl` files under `~/.claude/projects/`, Codex rollout files under both `$CODEX_HOME/sessions` and `~/.codex/sessions`, [Grok Build](https://github.com/xai-org/grok-build) session updates under `$GROK_HOME/sessions` (normally `~/.grok/sessions`), and [opencode](https://opencode.ai)'s SQLite store at `~/.local/share/opencode/opencode.db` — and lets you grep across them, list sessions, or dump their content as plain text. By default every available backend is searched; pass `--backend claude`, `--backend codex`, `--backend grok`, or `--backend opencode` to select one.
+`claugrep` reads transcripts from multiple backends — [Claude Code](https://claude.ai/code)'s per-session `.jsonl` files under `~/.claude/projects/`, Codex rollout files under both `$CODEX_HOME/sessions` and `~/.codex/sessions`, [Grok Build](https://github.com/xai-org/grok-build) session updates under `$GROK_HOME/sessions` (normally `~/.grok/sessions`), [opencode](https://opencode.ai)'s SQLite store at `~/.local/share/opencode/opencode.db`, and Antigravity CLI (`agy`) transcripts under `$AGY_HOME/brain` (normally `~/.gemini/antigravity-cli`) — and lets you grep across them, list sessions, or dump their content as plain text. By default every available backend is searched; pass `--backend agy`, `--backend claude`, `--backend codex`, `--backend grok`, or `--backend opencode` to select one.
 
 ## Installation
 
@@ -42,6 +42,7 @@ Commands:
 
 | Backend | Storage | Selection |
 |---------|---------|-----------|
+| `agy` | `conversation_summaries.db` + `brain/<id>/.system_generated/logs/transcript_full.jsonl` (fallback `transcript.jsonl`) under `$AGY_HOME` | auto-detected or `--backend agy`; override root with `--agy-home` |
 | `claude` | per-session `.jsonl` under `~/.claude/projects/` (+ claudex accounts) | `auto` or `--backend claude` |
 | `codex` | rollout `.jsonl` under `$CODEX_HOME/sessions` and `~/.codex/sessions`; native memory under `$CODEX_HOME/memories` | auto-detected or `--backend codex`; restrict to one root with `--codex-home` |
 | `grok` | ACP `updates.jsonl` + `summary.json` under `$GROK_HOME/sessions`; native memory under `$GROK_HOME/memory` | auto-detected or `--backend grok`; override root with `--grok-home` |
@@ -58,7 +59,8 @@ OpenCode 1 and 2 use the same `--backend opencode` option. Schema detection supp
 - Claude, Grok, and opencode populate `user`, `assistant`, `thinking`, `bash-command`, `bash-output`, `tool-use`, `tool-result`, and `compact-summary`. Grok searches both recap prose and the complete summary stored by compaction checkpoints; background-task completions are surfaced as final tool or shell output.
 - Grok also maps its native plans, hooks, retries, memory/compaction lifecycle, tasks, subagents, scheduled tasks, image events, model changes, turn metadata, titles, agent name, and sandbox profile to `progress`, `system`, `attachment`, `queue-operation`, `mode`, `subagent-prompt`, `ai-title`, `agent-name`, and `permission-mode` as appropriate. Unknown future update kinds and malformed offline records produce path-specific warnings instead of disappearing silently.
 - Grok does not synthesize Claude-only data that its store does not have: `file-history-snapshot`, `file-history-delta`, `pull-request`, `bridge-session`, `atis-latch`, and `cost-state` remain empty.
-- opencode `edit` calls and Grok `search_replace` calls render as unified diffs exactly like Claude's, via the same `EditDiff` path.
+- Antigravity CLI (`agy`) populates `user`, `assistant`, `thinking`, `bash-command`, `bash-output`, `tool-use`, `tool-result`, `subagent-prompt`, `ai-title`, `agent-name`, `progress`, `system`, `mode`, and `compact-summary`. It prefers `transcript_full.jsonl` (falling back to compact `transcript.jsonl`), strips `<USER_REQUEST>`/`<ADDITIONAL_METADATA>` envelopes and leading `Created At:`/`Completed At:` step headers, correlates `PLANNER_RESPONSE` tool calls with subsequent `GENERIC` results and background-task `SYSTEM_MESSAGE` completions, renders `edit_file` calls as unified diffs, and discovers `GEMINI.md`, `AGENTS.md`, and `.agents/rules/*.md` (plus `~/.gemini/config/`).
+- opencode `edit` calls, Grok `search_replace` calls, and `agy` `edit_file` calls render as unified diffs exactly like Claude's, via the same `EditDiff` path.
 - Tool-name subtypes match case-insensitively. Native names remain available, so examples include `tool-use.bash` for opencode and `tool-use.run_terminal_command` for Grok.
 - opencode merges a tool call and its result into one record, but claugrep surfaces them as up to three separate records (`bash-command` + `tool-use` + `bash-output`) so a default search sees every facet — matching Claude's `tool_use`-block + `tool_result` shape.
 - Grok call/result updates are correlated by `toolCallId`; only finalized outputs are emitted, avoiding duplicate incremental terminal snapshots.
@@ -78,7 +80,8 @@ These options are accepted by every subcommand. Subcommands ignore options they 
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--backend <which>` | `auto` | Transcript backend(s): `auto` (every backend with data), `claude`, `codex`, `grok`, or `opencode` |
+| `--backend <which>` | `auto` | Transcript backend(s): `auto` (every backend with data), `agy`, `claude`, `codex`, `grok`, or `opencode` |
+| `--agy-home <path>` | `$AGY_HOME` or `~/.gemini/antigravity-cli` | Override the Antigravity CLI (`agy`) data root |
 | `--codex-home <path>` | `$CODEX_HOME` plus `~/.codex` transcripts | Restrict Codex to one data root; memory defaults to `$CODEX_HOME` or `~/.codex` |
 | `--grok-home <path>` | `$GROK_HOME` or `~/.grok` | Override the Grok Build data root |
 | `--opencode-db <path>` | *XDG data dir* | Path to the opencode SQLite DB (`$XDG_DATA_HOME/opencode/opencode.db`) |
@@ -338,6 +341,17 @@ claugrep tail -n 5
 
 # Follow the current session live (like tail -f)
 claugrep tail -f
+
+# ── Antigravity CLI (agy) backend ──────────────────────────────────────────
+
+# Search agy sessions only
+claugrep --backend agy search "auth" -t user,assistant
+
+# Search agy shell commands and outputs (including background tasks)
+claugrep --backend agy search "cargo test" -t bash-command,bash-output
+
+# List agy sessions with titles for the current project
+claugrep --backend agy sessions
 
 # ── Grok Build backend ─────────────────────────────────────────────────────
 

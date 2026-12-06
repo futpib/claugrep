@@ -5,6 +5,7 @@
 //! (Grok Build, …) means dropping one more module here and registering it in
 //! `main` — nothing else changes.
 
+pub mod agy;
 pub mod claude;
 pub mod codex;
 pub mod grok;

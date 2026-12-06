@@ -37,6 +37,8 @@ enum ColorWhen {
 enum BackendSel {
     /// Use every backend that has an available transcript or memory store.
     Auto,
+    /// Only the Antigravity CLI (`agy`) JSONL backend.
+    Agy,
     /// Only the Claude Code JSONL backend.
     Claude,
     /// Only the Codex JSONL rollout backend.
@@ -58,7 +60,7 @@ struct Cli {
     #[arg(long, global = true)]
     account: Option<String>,
 
-    /// Backend(s) to read: auto (default), claude, codex, grok, or opencode
+    /// Backend(s) to read: auto (default), agy, claude, codex, grok, or opencode
     #[arg(long, global = true, value_enum, default_value_t = BackendSel::Auto)]
     backend: BackendSel,
 
@@ -73,6 +75,10 @@ struct Cli {
     /// Grok home directory (default: $GROK_HOME or ~/.grok)
     #[arg(long = "grok-home", global = true, value_name = "PATH")]
     grok_home: Option<PathBuf>,
+
+    /// Antigravity CLI home directory (default: $AGY_HOME or ~/.gemini/antigravity-cli)
+    #[arg(long = "agy-home", global = true, value_name = "PATH")]
+    agy_home: Option<PathBuf>,
 
     /// When to use colors: auto, always, never (also respects NO_COLOR env var)
     #[arg(long, global = true, default_value = "auto", value_name = "WHEN")]
@@ -924,6 +930,16 @@ fn main() {
             None => {}
         }
     }
+    if matches!(cli.backend, BackendSel::Auto | BackendSel::Agy) {
+        let home = cli.agy_home.clone()
+            .unwrap_or_else(backends::agy::AgySource::default_home);
+        if backends::agy::AgySource::is_available(&home) {
+            children.push(Box::new(backends::agy::AgySource::new(home)));
+        } else if matches!(cli.backend, BackendSel::Agy) {
+            eprintln!("error: --backend agy selected but no sessions or rules found under {}; pass --agy-home <path>", home.display());
+            std::process::exit(2);
+        }
+    }
     let multi = source::MultiSource::new(children);
     let source: &dyn Source = &multi;
 
@@ -952,7 +968,7 @@ fn main() {
     let Cli {
         command,
         config_dir: _, account: _, color: _, after: _, before: _,
-        backend: _, opencode_db: _, codex_home: _, grok_home: _,
+        backend: _, opencode_db: _, codex_home: _, grok_home: _, agy_home: _,
         project,
         all_projects,
         project_regexp,
