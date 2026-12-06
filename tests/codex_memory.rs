@@ -50,6 +50,12 @@ impl CodexMemoryWorld {
         let mut command = Command::new(env!("CARGO_BIN_EXE_claugrep"));
         command
             .env("HOME", self.root.path())
+            .env("XDG_DATA_HOME", self.root.path().join(".local/share"))
+            .env("XDG_CONFIG_HOME", self.root.path().join(".config"))
+            .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("CODEX_HOME")
+            .env_remove("GROK_HOME")
+            .env_remove("AGY_HOME")
             .env("NO_COLOR", "1")
             .args(["--backend", "codex", "--codex-home"])
             .arg(&self.codex_home)

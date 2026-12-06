@@ -59,6 +59,10 @@ impl OcWorld {
         c.env("HOME", self.home.path());
         c.env("XDG_DATA_HOME", self.home.path().join(".local").join("share"));
         c.env("XDG_CONFIG_HOME", self.home.path().join(".config"));
+        c.env_remove("CLAUDE_CONFIG_DIR");
+        c.env_remove("CODEX_HOME");
+        c.env_remove("GROK_HOME");
+        c.env_remove("AGY_HOME");
         c.args(["--backend", "opencode", "--opencode-db"])
             .arg(&self.db)
             .args(["--project", PROJ]);
@@ -72,6 +76,10 @@ impl OcWorld {
         c.env("HOME", self.home.path());
         c.env("XDG_DATA_HOME", self.home.path().join(".local").join("share"));
         c.env("XDG_CONFIG_HOME", self.home.path().join(".config"));
+        c.env_remove("CLAUDE_CONFIG_DIR");
+        c.env_remove("CODEX_HOME");
+        c.env_remove("GROK_HOME");
+        c.env_remove("AGY_HOME");
         c.args(["--project", PROJ]);
         c
     }

@@ -44,6 +44,11 @@ impl World {
     fn cmd(&self) -> Command {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_claugrep"));
         cmd.env("HOME", self.root.path())
+            .env("XDG_DATA_HOME", self.root.path().join(".local/share"))
+            .env("XDG_CONFIG_HOME", self.root.path().join(".config"))
+            .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("GROK_HOME")
+            .env_remove("AGY_HOME")
             .env("CODEX_HOME", &self.active)
             .env("NO_COLOR", "1")
             .args(["--backend", "codex", "--project"])

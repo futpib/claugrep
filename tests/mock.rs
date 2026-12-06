@@ -38,6 +38,7 @@ impl MockWorld {
         // Keep the other auto-detected backends inside this mock HOME too.
         cmd.env_remove("CODEX_HOME");
         cmd.env_remove("GROK_HOME");
+        cmd.env_remove("AGY_HOME");
         cmd.env("XDG_DATA_HOME", self.home.path().join(".local/share"));
         cmd
     }

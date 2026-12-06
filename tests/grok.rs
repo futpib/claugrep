@@ -24,6 +24,12 @@ impl GrokWorld {
         let mut command = Command::new(env!("CARGO_BIN_EXE_claugrep"));
         command
             .env("HOME", self.home.path())
+            .env("XDG_DATA_HOME", self.home.path().join(".local/share"))
+            .env("XDG_CONFIG_HOME", self.home.path().join(".config"))
+            .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("CODEX_HOME")
+            .env_remove("GROK_HOME")
+            .env_remove("AGY_HOME")
             .args(["--backend", "grok", "--grok-home"])
             .arg(self.home.path())
             .arg("--project")
@@ -877,6 +883,13 @@ fn searches_grok_rules_and_native_memory() {
 fn explicit_backend_reports_missing_home() {
     let home = tempfile::tempdir().unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_claugrep"))
+        .env("HOME", home.path())
+        .env("XDG_DATA_HOME", home.path().join(".local/share"))
+        .env("XDG_CONFIG_HOME", home.path().join(".config"))
+        .env_remove("CLAUDE_CONFIG_DIR")
+        .env_remove("CODEX_HOME")
+        .env_remove("GROK_HOME")
+        .env_remove("AGY_HOME")
         .args(["--backend", "grok", "--grok-home"])
         .arg(home.path())
         .arg("sessions")
@@ -892,6 +905,12 @@ fn auto_backend_detects_explicit_grok_home() {
     seed_full(&world);
     let output = Command::new(env!("CARGO_BIN_EXE_claugrep"))
         .env("HOME", world.home.path())
+        .env("XDG_DATA_HOME", world.home.path().join(".local/share"))
+        .env("XDG_CONFIG_HOME", world.home.path().join(".config"))
+        .env_remove("CLAUDE_CONFIG_DIR")
+        .env_remove("CODEX_HOME")
+        .env_remove("GROK_HOME")
+        .env_remove("AGY_HOME")
         .args(["--grok-home"])
         .arg(world.home.path())
         .arg("--project")

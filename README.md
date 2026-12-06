@@ -391,11 +391,26 @@ cargo build
 # Run unit tests
 cargo test --bin claugrep
 
-# Run all tests (including integration tests against ~/.claude/projects/)
+# Run all unit and isolated integration tests
 cargo test
 ```
 
-Integration tests in `tests/integration.rs` run the binary against real Claude Code session transcripts. They skip gracefully in environments where no transcripts exist.
+Integration tests in `tests/integration.rs` drive stateful local backend doubles in
+`tests/support/mod.rs`. Tests create sessions, send user and assistant messages,
+and start and finish tool calls. The doubles produce native Claude, Codex, Grok,
+OpenCode v2, and Antigravity stores under a temporary home, including metadata,
+timestamps, appended JSONL records, and SQLite updates. The real claugrep binary
+then discovers and reads those stores through its normal CLI. No checked-in
+transcript snapshots, local agent installations, or accounts are needed.
+
+The same doubles keep producing data during `tail -f` tests, including a tool
+completion after a newer message arrives. Follower tests synchronize through
+observed records and clean up child processes even on failure. Backend-specific
+suites additionally exercise legacy schemas, malformed records, and format edge
+cases. Test commands isolate home and XDG paths and clear backend overrides.
+
+A separate real-data smoke test is opt-in: `cargo test --test live -- --ignored`.
+It requires a successful CLI exit and valid JSON; it is not run by default.
 
 ### Adding a backend
 

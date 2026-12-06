@@ -35,6 +35,10 @@ impl World {
         cmd.env("HOME", self.home.path())
             .env("XDG_DATA_HOME", self.home.path())
             .env("XDG_CONFIG_HOME", self.home.path().join("config"))
+            .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("CODEX_HOME")
+            .env_remove("GROK_HOME")
+            .env_remove("AGY_HOME")
             .args(["--backend", "opencode", "--project", PROJ]);
         cmd
     }
@@ -322,6 +326,7 @@ fn v2_auto_detection_and_explicit_database_override() {
         .env_remove("CODEX_HOME")
         .env_remove("GROK_HOME")
         .env_remove("CLAUDE_CONFIG_DIR")
+        .env_remove("AGY_HOME")
         .args(["--project", PROJ, "sessions"])
         .output()
         .unwrap();
